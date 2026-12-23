@@ -83,7 +83,7 @@ export function ShotsLayer({ shots, start, flight }: { shots: SimulatedShots; st
 const toPath = (pts: Point[]) => `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`;
 export const ELLIPSE_LEVELS = [0.5, 0.8, 0.95];
 
-export function EllipseLayer({ model, start, theta }: { model: ShotModel; start: Point; theta: number }) {
+export function EllipseLayer({ model, start, theta, labels = true }: { model: ShotModel; start: Point; theta: number; labels?: boolean }) {
   const { screen, view } = useStage();
   const rings = useMemo(() => {
     const cov = covariance(model.observations)!;
@@ -98,7 +98,7 @@ export function EllipseLayer({ model, start, theta }: { model: ShotModel; start:
           <g key={p}>
             <path d={toPath(s)} fill="#fbf8f0" fillOpacity={0.055} stroke="#0c2419" strokeOpacity={0.45} strokeWidth={3.2} />
             <path d={toPath(s)} fill="none" stroke="#fbf8f0" strokeOpacity={p === 0.8 ? 0.95 : 0.6} strokeWidth={p === 0.8 ? 1.7 : 1.1} />
-            {view.scale > 2.3 && (
+            {labels && view.scale > 2.3 && (
               <text x={left.x - 5} y={left.y + 3.5} textAnchor="end" className="tnum" fontSize={10.5} fontWeight={600} fill="#fbf8f0" stroke="#0c2419" strokeOpacity={0.7} strokeWidth={3} paintOrder="stroke">{p * 100}%</text>
             )}
           </g>

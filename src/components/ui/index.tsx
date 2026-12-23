@@ -117,7 +117,7 @@ export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
   <textarea className={cx(CONTROL, 'min-h-20 px-3 py-2.5 text-base', className)} {...p} />
 );
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select className={cx(CONTROL, 'h-11 px-2.5 text-base', className)} {...p} />
+  <select className={cx(CONTROL, 'select-chevron h-11 appearance-none pr-10 pl-3 text-base', className)} {...p} />
 );
 
 export function Switch({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {

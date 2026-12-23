@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { LiveHole } from '@/components/course/live-hole';
+import { LiveHole, patternFrame } from '@/components/course/live-hole';
 import { cx, EmptyState } from '@/components/ui';
-import { boundsOf, pointAt } from '@/lib/geometry';
+import { useMediaQuery } from '@/components/ui/use-media-query';
 import { biggestBias, steadiest, summarise, widestGap, type ClubSummary } from '@/lib/insights';
 import { reliability } from '@/lib/stats';
 import type { Units } from '@/lib/types';
@@ -28,11 +28,8 @@ export function OverviewView() {
   const hole = holes.find((h) => h.id === 'demo-gamblers-reach') ?? holes[0];
   const pattern = useMemo(() => (featured ? toDeviates(byClub.get(featured.club.id) ?? []) : []), [featured, byClub]);
   const carry = featured?.stats.meanCarry ?? 220;
-  const frame = useMemo(() => {
-    if (!hole) return undefined;
-    const c = pointAt(hole.tee, 0, carry);
-    return boundsOf([{ x: hole.tee.x - 62, y: c.y - 62 }, { x: hole.tee.x + 62, y: c.y + 58 }]);
-  }, [hole, carry]);
+  const frame = useMemo(() => (hole ? patternFrame(hole, carry) : undefined), [hole, carry]);
+  const wide = useMediaQuery('(min-width: 1024px)');
   const open = sessions.find((s) => s.endedAt === null);
   const thin = summary.filter((s) => ['none', 'insufficient', 'early'].includes(reliability(s.stats.n)));
 
@@ -50,10 +47,10 @@ export function OverviewView() {
   return (
     <div>
       <section className="relative isolate overflow-hidden bg-forest-900 text-paper">
-        {hole && <LiveHole hole={hole} shots={pattern} frame={frame} insets={HERO_INSETS} className="absolute! inset-0 -z-20" />}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 via-forest-950/70 to-forest-950/5 lg:bg-gradient-to-r lg:from-forest-950/95 lg:via-forest-950/60 lg:to-transparent" />
-        <div className="flex min-h-[560px] max-w-[700px] flex-col justify-end px-5 pt-52 pb-9 sm:px-10 lg:min-h-[600px] lg:justify-center lg:px-14 lg:py-16">
-          <h1 className="display text-[clamp(40px,5.4vw,70px)]">{headline}</h1>
+        {hole && <LiveHole hole={hole} shots={pattern} frame={frame} insets={wide ? HERO_WIDE : HERO_NARROW} className="absolute! inset-0 -z-20" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 from-45% via-forest-950/85 via-58% to-transparent to-72% lg:bg-gradient-to-r lg:from-forest-950/95 lg:from-0% lg:via-forest-950/75 lg:via-38% lg:to-transparent lg:to-62%" />
+        <div className="flex min-h-[620px] max-w-[640px] flex-col justify-end px-5 pt-52 pb-9 sm:px-10 lg:min-h-[600px] lg:justify-center lg:px-14 lg:py-16">
+          <h1 className="display text-[clamp(40px,4.6vw,64px)]">{headline}</h1>
           <p className="mt-5 max-w-[44ch] text-[17px] text-paper/85">{lead}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             {shots.length > 0 && <Link href="/simulator" className={cx(LINK, 'bg-paper text-ink hover:bg-white')}>Open the simulator</Link>}
@@ -126,7 +123,9 @@ export function OverviewView() {
   );
 }
 
-const HERO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+// Keep the shot pattern clear of the headline: beside it when wide, above it when narrow.
+const HERO_WIDE = { top: 0, right: 0, bottom: 0, left: 480 };
+const HERO_NARROW = { top: 0, right: 0, bottom: 330, left: 0 };
 
 function Note({ figure, unit, title, children }: { figure: string; unit?: string; title: string; children: React.ReactNode }) {
   return (
@@ -142,7 +141,27 @@ function Yardages({ summary, units }: { summary: ClubSummary[]; units: Units }) 
   const known = summary.filter((s) => s.stats.n > 0);
   const top = Math.max(...known.map((s) => s.stats.meanCarry!)) || 1;
   return (
-    <ol className="grid grid-cols-[repeat(auto-fit,minmax(68px,1fr))] gap-x-1 gap-y-6">
+    <>
+    <ol className="divide-y divide-rule border-y border-rule sm:hidden">
+      {known.map(({ club, stats }) => {
+        const far = (yards: number) => `${(yards / top) * 88}%`;
+        const deep = (stats.carrySd ?? 0) * 1.28;
+        return (
+          <li key={club.id} className="grid h-11 grid-cols-[2.4rem_1fr_3.2rem] items-center gap-2">
+            <span className="text-[14px] text-ink-2">{club.shortName}</span>
+            <span className="relative h-full" aria-hidden>
+              <span className="absolute top-1/2 left-0 h-px bg-sage/70" style={{ width: far(stats.meanCarry!) }} />
+              <span
+                className={cx('absolute top-1/2 rounded-[50%] border', stats.n < 10 ? 'border-dashed border-ink-2' : 'border-forest-700 bg-forest-700/20')}
+                style={{ left: far(stats.meanCarry! - deep), width: `max(6px, ${far(deep * 2)})`, height: `${Math.max(6, Math.min(34, (stats.width80 ?? 0) * 0.8))}px`, transform: `translateY(calc(-50% + ${Math.max(-8, Math.min(8, (stats.meanLateral ?? 0) * 0.8))}px))` }}
+              />
+            </span>
+            <span className="figure text-right text-[21px]">{formatDistance(stats.meanCarry, units)}</span>
+          </li>
+        );
+      })}
+    </ol>
+    <ol className="hidden grid-cols-[repeat(auto-fit,minmax(68px,1fr))] gap-x-1 gap-y-6 sm:grid">
       {known.map(({ club, stats }) => (
         <li key={club.id} className="flex flex-col">
           <div className="relative flex h-44 items-end justify-center border-b border-sage" title={`${club.name}: ${formatDistance(stats.meanCarry, units)} ${unitLabel(units)}`}>
@@ -163,5 +182,6 @@ function Yardages({ summary, units }: { summary: ClubSummary[]; units: Units }) 
         </li>
       ))}
     </ol>
+    </>
   );
 }

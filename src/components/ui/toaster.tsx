@@ -3,11 +3,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useToasts } from '@/store/toast';
 import { cx } from '.';
 
+/** At the top on phones, where the bottom edge holds the tab bar and the tools. */
 export function Toaster() {
   const items = useToasts((s) => s.items);
   const dismiss = useToasts((s) => s.dismiss);
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 lg:bottom-6">
+    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4 lg:top-auto lg:bottom-6">
       <AnimatePresence initial={false}>
         {items.map((t) => (
           <motion.div

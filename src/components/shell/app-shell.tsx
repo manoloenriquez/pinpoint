@@ -36,6 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   }, []);
 
+  // Before a profile exists every section shows the welcome page, so there is nowhere to navigate to.
+  const bare = status === 'ready' && !onboarded;
   const rest = NAV.filter((n) => !TABS.includes(n.href));
   const restActive = rest.some((n) => isActive(path, n.href));
 
@@ -48,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo />
             <span className="display text-[25px]">Pinpoint</span>
           </Link>
-          <nav aria-label="Sections" className="flex flex-col gap-0.5 px-3">
+          <nav aria-label="Sections" hidden={bare} className="flex flex-col gap-0.5 px-3 [&[hidden]]:hidden">
             {NAV.map((n) => {
               const on = isActive(path, n.href);
               return (
@@ -83,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 bg-forest-900 pb-[env(safe-area-inset-bottom)] text-paper lg:hidden">
+      <nav aria-label="Sections" hidden={bare} className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 [&[hidden]]:hidden bg-forest-900 pb-[env(safe-area-inset-bottom)] text-paper lg:hidden">
         {NAV.filter((n) => TABS.includes(n.href)).map((n) => {
           const on = isActive(path, n.href);
           return (

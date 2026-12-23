@@ -4,6 +4,7 @@ import { Reorder } from 'motion/react';
 import { useState } from 'react';
 import { Button, ConfirmDialog, Dialog, EmptyState, Page, Segmented } from '@/components/ui';
 import { STARTER_BAG } from '@/lib/demo/starter-bag';
+import { newId } from '@/lib/id';
 import { mean } from '@/lib/stats';
 import { fromDisplay, toDisplay, unitLabel } from '@/lib/units';
 import { useApp } from '@/store/app';
@@ -52,7 +53,8 @@ export function BagView() {
   const addStandard = async () => {
     setAdding(true);
     try {
-      for (const c of STARTER_BAG) await useApp.getState().addClub(c);
+      const now = Date.now();
+      await useApp.getState().importBatch({ clubs: STARTER_BAG.map((c, order) => ({ ...c, id: newId(), order, createdAt: now })), sessions: [], shots: [] });
       toast('Standard set added');
     } catch {
       // The store has already reported it.

@@ -1,9 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { LiveHole, patternFrame } from '@/components/course/live-hole';
 import { Button, Field, Input, Segmented, Switch } from '@/components/ui';
+import { useMediaQuery } from '@/components/ui/use-media-query';
+import { demoGolfer } from '@/lib/demo/golfer';
+import { demoHoles } from '@/lib/demo/holes';
 import { STARTER_BAG } from '@/lib/demo/starter-bag';
 import { LIMITS, type Hand, type Units } from '@/lib/types';
 import { useApp } from '@/store/app';
+import { toDeviates } from '@/store/selectors';
+
+const HERO_WIDE = { top: 0, right: 0, bottom: 300, left: 0 };
+const HERO_NARROW = { top: 0, right: 0, bottom: 300, left: 0 };
 
 /** First run: explore with sample data, or create a golfer profile. */
 export function Welcome() {
@@ -17,6 +25,16 @@ export function Welcome() {
   const [starter, setStarter] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const wide = useMediaQuery('(min-width: 1024px)');
+  // The sample golfer's driver on a sample hole, simulated here and now.
+  const sample = useMemo(() => {
+    const hole = demoHoles(0).find((h) => h.id === 'demo-gamblers-reach')!;
+    const golfer = demoGolfer(0);
+    const driver = golfer.clubs.find((c) => c.category === 'driver')!;
+    const shots = toDeviates(golfer.shots.filter((s) => s.clubId === driver.id));
+    return { hole, shots, frame: patternFrame(hole, shots.reduce((a, s) => a + s.y, 0) / shots.length) };
+  }, []);
+
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -27,15 +45,18 @@ export function Welcome() {
   };
 
   return (
-    <div className="mx-auto grid min-h-[calc(100dvh-4rem)] w-full max-w-[1000px] content-center gap-12 px-5 py-12 sm:px-10 lg:min-h-dvh lg:grid-cols-[1.1fr_1fr] lg:items-center">
-      <div>
-        <h1 className="display text-[clamp(44px,7vw,76px)]">Aim for the shots you actually hit.</h1>
-        <p className="mt-6 max-w-[46ch] text-[17px] text-ink-2">
+    <div className="grid min-h-dvh w-full content-start lg:grid-cols-[1.35fr_1fr] lg:content-stretch">
+      <div className="relative isolate flex min-h-[580px] flex-col justify-end overflow-hidden bg-forest-900 px-5 pb-9 text-paper sm:px-10 lg:min-h-dvh lg:px-14 lg:pb-14">
+        <LiveHole {...sample} insets={wide ? HERO_WIDE : HERO_NARROW} className="absolute! inset-0 -z-20" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-forest-950 from-35% via-forest-950/85 via-50% to-transparent to-68% lg:from-15% lg:via-38% lg:to-60%" />
+        <h1 className="display max-w-[11em] text-[clamp(40px,5vw,72px)]">Aim for the shots you actually hit.</h1>
+        <p className="mt-5 max-w-[52ch] text-[17px] text-paper/85">
           Log where your shots land. Pinpoint learns the pattern for each club, lays it over a golf hole, and shows how often you would find the fairway, the sand or the water from any aim.
         </p>
-        <p className="mt-4 max-w-[46ch] text-[14.5px] text-ink-2">No account. Everything stays in this browser.</p>
+        <p className="mt-3 text-[14.5px] text-paper/70">No account. Everything stays in this browser.</p>
       </div>
-      <div className="rounded-2xl bg-paper p-6 shadow-lift sm:p-8">
+      <div className="flex flex-col justify-center px-5 py-10 sm:px-10 lg:px-14">
+        <div className="w-full max-w-[420px]">
         {own ? (
           <form
             method="post"
@@ -77,6 +98,7 @@ export function Welcome() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

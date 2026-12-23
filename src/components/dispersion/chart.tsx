@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
 import { SourceBadge } from '@/components/ui';
+import { useMediaQuery } from '@/components/ui/use-media-query';
 import { densityEllipse, ellipsePoints, type Cov2, type Deviate, type Ellipse } from '@/lib/stats';
 import type { Club, Shot, Units } from '@/lib/types';
 import { formatDistance, formatLateral, fromDisplay, toDisplay, unitLabel } from '@/lib/units';
@@ -18,8 +19,6 @@ export interface ChartSeries {
   tentative: boolean;
 }
 
-const W = 760;
-const H = 640;
 const M = { top: 22, right: 18, bottom: 44, left: 48 };
 
 const QUALITY = { flush: 'Flush', ok: 'OK', mishit: 'Mishit' } as const;
@@ -33,6 +32,10 @@ export function DispersionChart({ series, coverage, units, sessionName }: {
 }) {
   const [active, setActive] = useState<{ s: number; i: number } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
+  // Two drawing sizes, so type and dots stay legible on a phone.
+  const wide = useMediaQuery('(min-width: 640px)');
+  const W = wide ? 760 : 400;
+  const H = wide ? 640 : 440;
 
   const view = useMemo(() => {
     let x = 18;
@@ -65,14 +68,15 @@ export function DispersionChart({ series, coverage, units, sessionName }: {
     const y1 = midY + ih / 2 / k;
     // Grid steps are round numbers in the golfer's own unit.
     const nice = (target: number) => [2, 5, 10, 20, 25, 50, 100].find((n) => n >= target) ?? 100;
-    const stepY = nice(toDisplay(y1 - y0, units) / 9);
-    const stepX = nice(toDisplay(spanX * 2, units) / 9);
+    const ticks = W > 500 ? 9 : 6;
+    const stepY = nice(toDisplay(y1 - y0, units) / ticks);
+    const stepX = nice(toDisplay(spanX * 2, units) / ticks);
     const rings: number[] = [];
     for (let v = Math.ceil(Math.max(0.1, toDisplay(y0, units)) / stepY) * stepY; fromDisplay(v, units) < y1; v += stepY) rings.push(v);
     const lines: number[] = [];
     for (let v = -Math.floor(toDisplay(spanX, units) / stepX) * stepX; fromDisplay(v, units) <= spanX; v += stepX) lines.push(v);
     return { px, py, rings, lines, spanX, y0 };
-  }, [series, units]);
+  }, [series, units, W, H]);
 
   const { px, py } = view;
   const toPath = (e: Ellipse) => `M${ellipsePoints(e).map((p) => `${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)}`).join('L')}Z`;
