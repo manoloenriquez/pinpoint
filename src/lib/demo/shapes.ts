@@ -48,18 +48,21 @@ export function ribbon(line: [number, number, number, number?][]): Polygon {
  * `density` is a 0–1 acceptance probability by position.
  */
 export function plantTrees(hole: Omit<Hole, 'trees'>, seed: number, opt: { spacing?: number; density: (p: Point) => number; conifers?: number; margin?: number }): Tree[] {
-  const { spacing = 9, density, conifers = 0.35, margin = 26 } = opt;
+  const { spacing = 9, density, conifers = 0.35, margin = 80 } = opt;
   const rng = createRng(seed);
   const keepOut = [hole.green, ...hole.fairways, ...hole.bunkers, ...hole.water].map(shapeOutline);
   const all = [hole.boundary, ...hole.fairways, hole.green].flatMap((s) => (s ? s.points : []));
   const b = boundsOf(all);
+  const property = hole.boundary ? shapeOutline(hole.boundary).outer : null;
   const trees: Tree[] = [];
   for (let y = b.minY - margin; y < b.maxY + margin; y += spacing)
     for (let x = b.minX - margin; x < b.maxX + margin; x += spacing) {
       const p = { x: x + (rng() - 0.5) * spacing * 1.1, y: y + (rng() - 0.5) * spacing * 1.1 };
       const size = 3 + rng() * 3.4;
       const kindRoll = rng();
-      if (rng() > density(p)) continue;
+      // Beyond the property line the woods simply close in.
+      const outside = property !== null && !pointInPolygon(p.x, p.y, property);
+      if (rng() > (outside ? 0.62 : density(p))) continue;
       if (distance(p, hole.tee) < 16) continue;
       const clear = keepOut.every((o) => {
         if (o.islands.some((i) => pointInPolygon(p.x, p.y, i))) return false;
