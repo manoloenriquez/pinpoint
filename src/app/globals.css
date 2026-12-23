@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-forest-950: #0c2419;
+  --color-forest-900: #123324;
+  --color-forest-800: #1a4430;
+  --color-forest-700: #23573e;
+  --color-forest-600: #2e6c4e;
+  --color-forest-100: #dfe8dc;
+  --color-paper: #fbf8f0;
+  --color-ivory: #f3eddf;
+  --color-ivory-deep: #e7dfcb;
+  --color-rule: #d8cfb8;
+  --color-ink: #1a2b21;
+  --color-ink-2: #4e5d50;
+  --color-sage: #8c9b83;
+  --color-sage-soft: #c8d0bd;
+  --color-sand: #dfc38a;
+  --color-lake: #2a7fc0;
+  --color-clay: #a83526;
+  --color-clay-soft: #f3dcd3;
+  --color-amber-ink: #7a5208;
+  --color-amber-soft: #f5e6c4;
+
+  --color-lie-green: #0f7a4f;
+  --color-lie-fairway: #9cc04a;
+  --color-lie-rough: #6a7a1f;
+  --color-lie-bunker: #dd9f2e;
+  --color-lie-water: #2a7fc0;
+  --color-lie-ob: #bf3f2f;
+
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Newsreader Variable', ui-serif, Georgia, serif;
+
+  --shadow-lift: 0 1px 1px rgb(38 48 32 / 0.05), 0 6px 18px -8px rgb(38 48 32 / 0.22);
+  --shadow-float: 0 2px 4px rgb(10 26 18 / 0.14), 0 18px 44px -14px rgb(10 26 18 / 0.5);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { background: var(--color-ivory); color: var(--color-ink); color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, select, summary, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-lake); outline-offset: 2px; border-radius: 4px; }
+  input[type='number'] { appearance: textfield; }
+  input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+  dialog { color: inherit; }
+}
+
+/* Editorial heading: Newsreader at its display optical size. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 460;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
+  font-optical-sizing: auto;
+}
+/* Yardage figures: narrow Archivo with tabular lining numerals. */
+@utility figure {
+  font-family: var(--font-sans);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  line-height: 1;
+}
+@utility tnum { font-variant-numeric: tabular-nums lining-nums; }
+
+.app-dialog { opacity: 0; translate: 0 10px; transition: opacity 180ms ease-out, translate 260ms var(--ease-out-soft), overlay 220ms allow-discrete, display 220ms allow-discrete; }
+.app-dialog[open] { opacity: 1; translate: 0 0; }
+.app-dialog::backdrop { background: rgb(12 36 25 / 0); transition: background 220ms ease-out, overlay 220ms allow-discrete, display 220ms allow-discrete; }
+.app-dialog[open]::backdrop { background: rgb(12 36 25 / 0.5); }
+@starting-style {
+  .app-dialog[open] { opacity: 0; translate: 0 10px; }
+  .app-dialog[open]::backdrop { background: rgb(12 36 25 / 0); }
+}
+
+input[type='range'].app-range { appearance: none; height: 28px; background: transparent; width: 100%; }
+input[type='range'].app-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track, var(--color-rule)); }
+input[type='range'].app-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track, var(--color-rule)); }
+input[type='range'].app-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--color-forest-800); border: 3px solid var(--color-paper); box-shadow: 0 0 0 1px var(--color-forest-800); }
+input[type='range'].app-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--color-forest-800); border: 3px solid var(--color-paper); box-shadow: 0 0 0 1px var(--color-forest-800); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
