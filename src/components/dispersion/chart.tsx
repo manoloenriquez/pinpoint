@@ -105,7 +105,7 @@ export function DispersionChart({ series, coverage, units, sessionName }: {
   };
 
   return (
-    <div className="relative">
+    <div className="relative sideways:mx-auto sideways:max-w-[calc((100dvh-8rem)*1.19)]">
       <svg
         ref={svg} viewBox={`0 0 ${W} ${H}`} className="block w-full touch-pan-y rounded-lg outline-offset-0" tabIndex={0} role="application"
         aria-label="Dispersion chart. Use the left and right arrow keys to step through shots. The same shots are listed in the table below."

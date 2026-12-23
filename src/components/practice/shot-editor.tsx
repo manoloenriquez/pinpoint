@@ -24,8 +24,10 @@ export function readDistance(text: string, units: 'yards' | 'meters', max: numbe
 
 const tidy = (yards: number, units: 'yards' | 'meters') => String(Number(formatDistance(yards, units, 1)));
 
-function EditorForm({ shot, formId, onDone }: { shot: Shot; formId: string; onDone: () => void }) {
-  const units = useApp((s) => s.settings.units);
+function EditorForm({ shot: current, formId, onDone }: { shot: Shot; formId: string; onDone: () => void }) {
+  // Fixed while the form is open: another tab can change the units or the shot, and "150" must not turn into meters.
+  const [shot] = useState(current);
+  const [units] = useState(() => useApp.getState().settings.units);
   const clubs = useApp((s) => s.clubs);
   const updateShot = useApp((s) => s.updateShot);
   const initialCarry = tidy(shot.carry, units);
@@ -54,7 +56,10 @@ function EditorForm({ shot, formId, onDone }: { shot: Shot; formId: string; onDo
           setErrors({ carry: typeof c === 'string' ? c : undefined, amount: typeof a === 'string' ? a : undefined });
           return;
         }
-        updateShot(shot.id, { clubId, carry: c, lateral: dir === 'left' ? -a : a, quality, source, notes: notes.trim() })
+        const next = { clubId, carry: c, lateral: dir === 'left' ? -a : a, quality, source, notes: notes.trim() };
+        // Send only what was edited, so a change made elsewhere to another field survives.
+        const patch = Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== shot[k as keyof typeof next])) as Partial<typeof next>;
+        updateShot(shot.id, patch)
           .then(onDone)
           .catch(() => {});
       }}

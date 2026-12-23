@@ -2,6 +2,9 @@
 @import '@fontsource-variable/newsreader/opsz.css';
 @import '@fontsource-variable/archivo/wdth.css';
 
+/* A phone on its side: too short to stack the course above the numbers. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 560px) and (max-width: 1023px));
+
 @theme {
   --color-*: initial;
   --color-white: #fff;

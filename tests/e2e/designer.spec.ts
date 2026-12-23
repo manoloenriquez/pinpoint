@@ -87,3 +87,14 @@ test('leaving with unsaved work asks first', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hole Designer' })).toBeVisible();
   expect(await own(page)).toHaveLength(0);
 });
+
+test('a half-drawn shape counts as unsaved work', async ({ page }) => {
+  await loadSample(page, '/designer');
+  await page.getByRole('button', { name: "Duplicate to edit Gambler's Reach" }).click();
+  await page.getByRole('button', { name: 'Bunker tool' }).click();
+  const plan = (await page.getByRole('img', { name: /^Plan of/ }).boundingBox())!;
+  await page.mouse.click(plan.x + plan.width / 2 - 20, plan.y + plan.height * 0.6);
+  await expect(page.getByTestId('draft-point')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Back to holes' }).click();
+  await expect(page.getByRole('dialog', { name: 'Leave without saving?' })).toBeVisible();
+});

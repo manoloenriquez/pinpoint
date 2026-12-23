@@ -36,7 +36,7 @@ Classification: topmost painted surface wins, in the same order as the renderer:
 `OB → green → bunker → water (minus islands) → fairway → rough`. Control points are smoothed by one shared function
 (`featurePath`), so the drawn edge **is** the classified edge.
 
-Dragging: 1,000-draw preview, synchronous on the main thread (~1 ms). 150 ms after release: the selected 1k/10k/50k in the worker.
+Dragging: 1,000-draw preview, synchronous on the main thread (~1 ms). 140 ms after release: the selected 1k/10k/50k in the worker.
 
 ## Strategy score
 

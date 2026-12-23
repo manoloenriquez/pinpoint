@@ -85,8 +85,7 @@ function Loaded({ s, dragging, setDragging }: { s: Simulator; dragging: boolean;
     if (next) sim.patch({ clubId: next.id });
   };
   const usePlan = (p: Plan) => {
-    sim.patch({ clubId: p.clubId });
-    sim.setTarget(hole.id, p.target);
+    sim.play(hole.id, { clubId: p.clubId, target: p.target });
     setFlight((f) => f + 1);
   };
   const pickClub = (c: Club) => {
@@ -109,9 +108,9 @@ function Loaded({ s, dragging, setDragging }: { s: Simulator; dragging: boolean;
   );
 
   return (
-    <div className="lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_396px]">
+    <div className="sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(320px,44%)] lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_396px]">
       <h1 className="sr-only">Course Simulator</h1>
-      <div className="sticky top-0 h-[60dvh] min-h-[340px] lg:relative lg:h-dvh">
+      <div className="sticky top-0 h-[60dvh] min-h-[340px] sideways:h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] sideways:min-h-0 lg:relative lg:h-dvh">
         <CourseStage
           ref={stage} hole={hole} fitKey={hole.id} markers={sim.overlays.markers} onTap={setTarget} label={summary}
           insets={wide ? INSETS : INSETS_SMALL} className="size-full"
@@ -155,7 +154,7 @@ function Loaded({ s, dragging, setDragging }: { s: Simulator; dragging: boolean;
         <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden p-5 lg:block">{strip}</div>
       </div>
 
-      <div className="relative z-10 -mt-4 rounded-t-2xl bg-paper shadow-[0_-10px_30px_-12px_rgb(10_26_18/0.5)] lg:mt-0 lg:shadow-none lg:flex lg:h-dvh lg:flex-col lg:rounded-none">
+      <div className="relative z-10 -mt-4 rounded-t-2xl bg-paper shadow-[0_-10px_30px_-12px_rgb(10_26_18/0.5)] sideways:mt-0 sideways:rounded-none lg:mt-0 lg:shadow-none lg:flex lg:h-dvh lg:flex-col lg:rounded-none">
         <div className="px-3 pt-3 lg:hidden">{strip}</div>
         <div className="px-4 pt-3 sm:px-5 lg:pt-5">
           <Segmented<Tab> label="Panel" value={tab} onChange={setTab} options={[{ value: 'outcome', label: 'Outcome' }, { value: 'strategy', label: 'Strategy' }, { value: 'compare', label: 'Compare' }]} />
@@ -167,9 +166,7 @@ function Loaded({ s, dragging, setDragging }: { s: Simulator; dragging: boolean;
             <ComparePanel
               s={s} dragging={dragging}
               onUse={(p) => {
-                sim.patch({ clubId: p.clubId });
-                sim.setStart(hole.id, distance(p.start, hole.tee) < 0.5 ? null : p.start);
-                sim.setTarget(hole.id, p.target);
+                sim.play(hole.id, { clubId: p.clubId, target: p.target, start: distance(p.start, hole.tee) < 0.5 ? null : p.start });
                 setFlight((f) => f + 1);
               }}
             />

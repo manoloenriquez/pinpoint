@@ -21,6 +21,7 @@ const ALIASES: Record<Column, string[]> = {
 };
 const REQUIRED: Column[] = ['date', 'club', 'carry', 'lateral'];
 const SESSION_GAP = 12 * 3_600_000;
+const DAY = 24 * 3_600_000;
 
 /** RFC 4180 records. Accepts CRLF, LF or CR and a leading BOM. Throws on an unclosed quote. */
 export function parseCsv(text: string): string[][] {
@@ -104,7 +105,9 @@ function parseDate(v: string): number | null {
   let offset = 0;
   if (zone.toUpperCase() !== 'Z') {
     const digits = zone.slice(1).replace(':', '');
-    offset = (zone[0] === '-' ? -1 : 1) * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2))) * 60_000;
+    const [zh, zm] = [Number(digits.slice(0, 2)), Number(digits.slice(2))];
+    if (zh > 14 || zm > 59) return null;
+    offset = (zone[0] === '-' ? -1 : 1) * (zh * 60 + zm) * 60_000;
   }
   return Date.UTC(y!, mo! - 1, d, h, mi, s ?? 0, ms) - offset;
 }
@@ -141,6 +144,8 @@ export interface ImportPlan {
   clubs: Club[];
   sessions: Session[];
   shots: Shot[];
+  /** Existing sessions whose dates grew to cover the new shots. */
+  extended: Session[];
   /** Sessions receiving shots, new or existing. */
   sessionCount: number;
 }
@@ -159,8 +164,8 @@ interface Row {
 const shotKey = (time: number, clubId: string, carry: number, lateral: number, quality: string, source: string, notes: string) =>
   JSON.stringify([time, clubId, carry.toFixed(3), lateral.toFixed(3), quality, source, notes]);
 
-export function planImport(text: string, options: ImportOptions, existing: ImportExisting, makeId: () => string): ImportPlan {
-  const plan: ImportPlan = { fatal: null, missing: { unit: false, source: false }, rejected: [], duplicates: 0, clubs: [], sessions: [], shots: [], sessionCount: 0 };
+export function planImport(text: string, options: ImportOptions, existing: ImportExisting, makeId: () => string, now = Date.now()): ImportPlan {
+  const plan: ImportPlan = { fatal: null, missing: { unit: false, source: false }, rejected: [], duplicates: 0, clubs: [], sessions: [], shots: [], extended: [], sessionCount: 0 };
   const fail = (fatal: string): ImportPlan => ({ ...plan, fatal });
 
   if (new TextEncoder().encode(text).length > CSV_MAX_BYTES) return fail('The file is larger than 5 MB.');
@@ -208,6 +213,7 @@ export function planImport(text: string, options: ImportOptions, existing: Impor
     else if (club.length > LIMITS.maxName) reject(`Club name is longer than ${LIMITS.maxName} characters.`);
     else if (session.length > LIMITS.maxName) reject(`Session name is longer than ${LIMITS.maxName} characters.`);
     else if (time === null) reject('Date is not an ISO 8601 date such as 2026-01-31.');
+    else if (time > now + DAY) reject('Date is in the future.'); // A day of slack for time zones.
     else if (!unit) reject(`Unit "${rawUnit}" is not yd or m.`);
     else if (source !== 'measured' && source !== 'estimated') reject('Source must be measured or estimated.');
     else if (!(SHOT_QUALITIES as readonly string[]).includes(quality)) reject('Quality must be flush, ok or mishit.');
@@ -266,13 +272,17 @@ export function planImport(text: string, options: ImportOptions, existing: Impor
       session = existing.sessions.find(
         (s) => s.endedAt !== null && s.name.toLowerCase() === key && r.time >= s.startedAt - SESSION_GAP && r.time <= s.endedAt + SESSION_GAP,
       );
-      if (session) session = { ...session };
+      if (session) {
+        session = { ...(plan.extended.find((s) => s.id === session!.id) ?? session) };
+        plan.extended = [...plan.extended.filter((s) => s.id !== session!.id), session];
+      }
       else {
         session = { id: makeId(), name, startedAt: r.time, endedAt: r.time, source: r.source, notes: '' };
         plan.sessions.push(session);
       }
       open.set(key, session);
     }
+    session.startedAt = Math.min(session.startedAt, r.time);
     session.endedAt = Math.max(session.endedAt!, r.time);
     used.add(session.id);
     plan.shots.push({

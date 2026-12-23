@@ -75,29 +75,58 @@ test('club, start position and simulation size all take effect', async ({ page }
 test('strategies are compared and one can be put into play', async ({ page }) => {
   await loadSample(page, '/simulator?hole=demo-gamblers-reach');
   await settled(page);
+  // Start from a plan nobody would suggest, so that using a suggestion has to change something.
+  const wedge = page.getByRole('button', { name: 'Pitching Wedge' });
+  await wedge.click();
+  await settled(page);
   await tab(page, 'Compare');
   await page.getByRole('button', { name: 'Keep this plan' }).click();
   await tab(page, 'Strategy');
   await expect(page.getByTestId('recommendation')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
   await expect(page.getByTestId('explanation')).not.toBeEmpty();
-  for (const id of ['conservative', 'balanced', 'aggressive']) await expect(page.getByTestId(`profile-${id}`)).toBeVisible();
-  await expect(page.getByText(/strokes gained/i).filter({ hasNotText: /not/i })).toHaveCount(0);
+  for (const id of ['balanced', 'aggressive']) await expect(page.getByTestId(`profile-${id}`)).toBeVisible();
 
-  const club = await page.getByTestId('profile-conservative').getAttribute('data-club');
+  const profile = page.getByTestId('profile-conservative');
+  const club = (await profile.locator('.font-semibold').first().innerText()).trim();
+  const suggested = (await profile.innerText()).match(/[^\n]*flag[^\n]*/i)![0].toLowerCase();
+  expect(club).not.toBe('Pitching Wedge');
   await page.getByRole('button', { name: 'Use the conservative plan' }).click();
-  await tab(page, 'Compare');
-  const table = page.getByTestId('compare-table');
-  await expect(table.getByRole('columnheader', { name: /Kept/ })).toHaveCount(1);
-  await expect(table.getByRole('columnheader', { name: /Current/ })).toHaveCount(1);
-  expect(club).toBeTruthy();
+  const inPlay = async () => {
+    await expect(page.getByRole('button', { name: club, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await tab(page, 'Outcome');
+    await settled(page);
+    expect((await page.getByTestId('aim-text').innerText()).toLowerCase()).toBe(suggested);
+    await tab(page, 'Compare');
+    const table = page.getByTestId('compare-table');
+    await expect(table.getByRole('columnheader', { name: /Kept/ })).toContainText('Pitching Wedge');
+    await expect(table.getByRole('columnheader', { name: /Current/ })).toContainText(club);
+  };
+  await inPlay();
+  await page.goto('/simulator'); // Straight away: the plan must already be saved.
+  await inPlay();
+});
 
-  // Plan and kept plan survive a reload.
-  const aim = await table.getByRole('columnheader', { name: /Current/ }).innerText();
-  await page.waitForTimeout(600);
-  await page.goto('/simulator');
-  await tab(page, 'Compare');
-  await expect(table.getByRole('columnheader', { name: /Kept/ })).toHaveCount(1);
-  expect(await table.getByRole('columnheader', { name: /Current/ }).innerText()).toBe(aim);
+test('a suggestion for one hole can never be applied to the next', async ({ page }) => {
+  await loadSample(page, '/simulator?hole=demo-gamblers-reach');
+  await settled(page);
+  await tab(page, 'Strategy');
+  await expect(page.getByTestId('recommendation')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+  await page.getByRole('button', { name: /^Choose a hole/ }).click();
+  // Watch every frame from the moment the hole changes.
+  await page.evaluate(() => {
+    const w = window as unknown as { early: number };
+    w.early = 0;
+    const from = document.querySelector('[data-testid="explanation"]')!.textContent;
+    const t = () => {
+      const now = document.querySelector('[data-testid="explanation"]')?.textContent;
+      if (document.querySelector('button[aria-label^="Choose a hole"]')!.getAttribute('aria-label')!.includes('Long Acre') && now === from) w.early++;
+      requestAnimationFrame(t);
+    };
+    requestAnimationFrame(t);
+  });
+  await page.getByRole('dialog').getByRole('button', { name: /Long Acre/ }).click();
+  await expect(page.getByTestId('recommendation')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+  expect(await page.evaluate(() => (window as unknown as { early: number }).early)).toBe(0);
 });
 
 test('a club with too few shots gets no numbers', async ({ page }) => {

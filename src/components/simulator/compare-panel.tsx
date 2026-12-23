@@ -62,7 +62,7 @@ export function ComparePanel({ s, dragging, onUse }: { s: Simulator; dragging: b
 
   return (
     <div className="px-5 pt-5 pb-7 sm:px-6">
-      <p className="text-[14.5px] text-ink-2">Keep a plan, then change the club or the aim. Every plan is tested on the same 10,000 random draws, so the differences come from the plan.</p>
+      <p className="text-[14.5px] text-ink-2">Keep a plan, then change the club or the aim. Every plan is tested on the same {dragging ? '1,000 random draws while you drag' : '10,000 random draws'}, so the differences come from the plan.</p>
       <Button variant="primary" className="mt-4 w-full" disabled={!club || !s.result} onClick={() => club && pin({ holeId: s.hole.id, clubId: club.id, start, target })}>
         {here.length >= MAX_PINS ? 'Keep this plan, replace the oldest' : 'Keep this plan'}
       </Button>

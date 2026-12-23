@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { newId } from '@/lib/id';
 import type { Point } from '@/lib/types';
 import { db } from './db';
+import { toast } from './toast';
 
 export interface PinnedPlan {
   id: string;
@@ -31,10 +32,11 @@ interface SimState extends Saved {
   ready: boolean;
   hydrate: () => Promise<void>;
   patch: (p: Partial<Saved>) => void;
+  /** Puts a whole plan into play as one change. `start` null means the tee; leave it out to keep the ball where it is. */
+  play: (holeId: string, p: { clubId: string; target: Point; start?: Point | null }) => void;
   setTarget: (holeId: string, p: Point) => void;
   /** null returns to the tee. Clears the target so a fresh one is chosen. */
   setStart: (holeId: string, p: Point | null) => void;
-  clearTarget: (holeId: string) => void;
   pin: (p: Omit<PinnedPlan, 'id'>) => void;
   unpin: (id: string) => void;
 }
@@ -61,6 +63,13 @@ export const useSim = create<SimState>()((set, get) => ({
     }
   },
   patch: (p) => set(p),
+  play: (id, p) =>
+    set((s) => {
+      const starts = { ...s.starts };
+      if (p.start) starts[id] = p.start;
+      else if (p.start === null) delete starts[id];
+      return { clubId: p.clubId, starts: p.start === undefined ? s.starts : starts, targets: { ...s.targets, [id]: p.target } };
+    }),
   setTarget: (id, p) => set((s) => ({ targets: { ...s.targets, [id]: p } })),
   setStart: (id, p) =>
     set((s) => {
@@ -71,24 +80,39 @@ export const useSim = create<SimState>()((set, get) => ({
       else delete starts[id];
       return { starts, targets };
     }),
-  clearTarget: (id) =>
-    set((s) => {
-      const targets = { ...s.targets };
-      delete targets[id];
-      return { targets };
-    }),
   pin: (p) => set((s) => ({ pinned: [...s.pinned.filter((x) => x.holeId !== p.holeId), ...s.pinned.filter((x) => x.holeId === p.holeId).slice(-(MAX_PINS - 1)), { ...p, id: newId() }] })),
   unpin: (id) => set((s) => ({ pinned: s.pinned.filter((x) => x.id !== id) })),
 }));
 
-// Remember the plan between visits, without a write per drag frame.
+// Remember the plan between visits. The first change is written at once, so a reload right after a tap loses nothing;
+// the rest of a drag is written at most every 350 ms.
 let timer: ReturnType<typeof setTimeout> | undefined;
+let dirty = false;
+let warned = false;
+function save() {
+  dirty = false;
+  const now = useSim.getState();
+  db.kv.put({ key: 'simulator', value: Object.fromEntries(KEYS.map((k) => [k, now[k]])) }).then(
+    () => (warned = false),
+    (e) => {
+      console.error('Pinpoint: could not save the simulator plan', e);
+      if (!warned) toast('Your plan could not be saved. It will last until you close this tab.', 'error');
+      warned = true;
+    },
+  );
+}
 useSim.subscribe((s, prev) => {
   if (!s.ready || !prev.ready || KEYS.every((k) => s[k] === prev[k])) return;
-  clearTimeout(timer);
+  const moving = KEYS.every((k) => k === 'targets' || k === 'starts' || s[k] === prev[k]);
+  if (moving && timer) {
+    dirty = true;
+    return;
+  }
+  save();
+  if (!moving) return;
   timer = setTimeout(() => {
-    const now = useSim.getState();
-    const value = Object.fromEntries(KEYS.map((k) => [k, now[k]]));
-    db.kv.put({ key: 'simulator', value }).catch(() => {});
+    timer = undefined;
+    if (dirty) save();
   }, 350);
 });
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => dirty && save());

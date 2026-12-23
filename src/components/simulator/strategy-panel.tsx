@@ -51,7 +51,7 @@ export function StrategyPanel({ s, strategy, onUse }: { s: Simulator; strategy: 
             <h2 className="display text-[31px]">{mine.keepCurrent ? `Stay with ${mine.plan.clubName}` : mine.plan.clubName}</h2>
             <p className="mt-2 text-[15px]" data-testid="explanation">{explain(mine, s.start, s.hole.flag, units)}</p>
             <Against rec={mine} />
-            {!mine.keepCurrent && <Button variant="primary" className="mt-4 w-full" onClick={() => onUse(mine.plan)}>Use this plan</Button>}
+            {!mine.keepCurrent && <Button variant="primary" className="mt-4 w-full" disabled={stale} onClick={() => onUse(mine.plan)}>Use this plan</Button>}
           </section>
 
           <section aria-label="Strategy profiles" className="border-t border-rule pt-5">
@@ -65,7 +65,7 @@ export function StrategyPanel({ s, strategy, onUse }: { s: Simulator; strategy: 
                       <div className="font-semibold">{r.plan.clubName}</div>
                       <div className="text-[13.5px] text-ink-2 first-letter:uppercase">{describeAim(r.plan.theta, s.start, s.hole.flag, r.plan.meanCarry, units)}</div>
                     </div>
-                    <Button size="sm" onClick={() => onUse(r.plan)} aria-label={`Use the ${PROFILES[i].label.toLowerCase()} plan`}>Use</Button>
+                    <Button size="sm" disabled={stale} onClick={() => onUse(r.plan)} aria-label={`Use the ${PROFILES[i].label.toLowerCase()} plan`}>Use</Button>
                   </div>
                   <LieBar prob={r.plan.outcome.prob} className="mt-2.5 h-2" />
                   <div className="tnum mt-1.5 flex justify-between text-[13px] text-ink-2">

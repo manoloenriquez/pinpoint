@@ -335,6 +335,8 @@ export function validateHole(h: Hole): Issue[] {
     out.push({ field: 'tee', message: 'The tee is out of bounds. Move it inside the boundary.' });
   if (h.green.points.length < MIN_VERTICES) out.push({ field: 'green', message: 'The green needs at least three points.' });
   else if (!inside(h.flag, shapeOutline(h.green).outer)) out.push({ field: 'flag', message: 'The flag is off the green. Move it back on.' });
+  else if (h.boundary && !inside(h.flag, shapeOutline(h.boundary).outer))
+    out.push({ field: 'flag', message: 'The flag is out of bounds. Move the green inside the boundary.' });
   if (!(h.distance >= MIN_DISTANCE && h.distance <= MAX_DISTANCE))
     out.push({ field: 'distance', message: `Card distance must be between ${MIN_DISTANCE} and ${MAX_DISTANCE} yards.` });
   return out;

@@ -80,3 +80,21 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.getByRole('link', { name: 'Dispersion' }).first().click();
   await expect(page.getByRole('heading', { name: 'Dispersion' })).toBeVisible();
 });
+
+test('an interrupted offline download is thrown away and done again', async ({ page }) => {
+  await loadSample(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  const files = () => page.evaluate(async () => {
+    const [name] = (await caches.keys()).filter((n) => n.startsWith('pinpoint-'));
+    return name ? (await (await caches.open(name)).keys()).length : 0;
+  });
+  const full = await files();
+  expect(full).toBeGreaterThan(20);
+  await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]);
+    await cache.delete('/__complete');
+    for (const k of (await cache.keys()).slice(0, 15)) await cache.delete(k);
+  });
+  await page.goto('/bag');
+  await expect.poll(files).toBe(full);
+});

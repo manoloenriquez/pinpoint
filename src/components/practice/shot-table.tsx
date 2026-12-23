@@ -21,7 +21,7 @@ export function removeShot(shot: Shot): void {
           const { sessions, clubs, shots, importBatch } = useApp.getState();
           if (shots.some((s) => s.id === shot.id)) return;
           if (!sessions.some((s) => s.id === shot.sessionId) || !clubs.some((c) => c.id === shot.clubId)) return toast('That session or club no longer exists.', 'error');
-          importBatch({ clubs: [], sessions: [], shots: [shot] }).catch(() => {});
+          importBatch(() => ({ clubs: [], sessions: [], shots: [shot] })).catch(() => {});
         },
       }),
     )

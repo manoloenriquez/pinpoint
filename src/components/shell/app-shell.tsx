@@ -33,7 +33,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void useApp.getState().hydrate();
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if (!('serviceWorker' in navigator)) return;
+    if (process.env.NODE_ENV === 'production') navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // `pnpm start` and `pnpm dev` share an origin; a leftover worker has no business in development.
+    else void navigator.serviceWorker.getRegistrations().then((all) => all.forEach((r) => r.unregister()));
   }, []);
 
   // Before a profile exists every section shows the welcome page, so there is nowhere to navigate to.

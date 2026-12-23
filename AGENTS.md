@@ -28,3 +28,6 @@ Local-first golf strategy simulator. Read `PLAN.md` for architecture; `docs/STAT
 - UI is built from `src/components/ui`. Colours are the tokens in `src/app/globals.css`; the default Tailwind palette is disabled.
 - Never call the strategy score strokes gained. Never hide a small sample size.
 - Typecheck with `node_modules/.bin/tsc --noEmit`.
+- Store writes re-read the database inside their transaction (another tab may have changed it). `tests/unit/store.test.ts` plays the other tab.
+- Browser tests run on a production build (port 4310) because the service worker and worker bundles only exist there.
+- Phone landscape uses the `sideways:` variant; check it, tablet and both phone orientations after layout changes.

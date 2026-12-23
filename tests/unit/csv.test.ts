@@ -59,6 +59,21 @@ describe('round trip', () => {
     expect(p.shots).toHaveLength(0);
     expect(p.sessions).toHaveLength(0);
   });
+  it('rejects impossible time zones and dates in the future', () => {
+    const now = Date.UTC(2026, 5, 1);
+    const at = (date: string) => planImport(`${HEAD}\n${line({ date })}`, {}, empty, ids(), now);
+    expect(at('2026-01-01T12:00+99:99').rejected).toHaveLength(1);
+    expect(at('2026-01-01T12:00+05:75').rejected).toHaveLength(1);
+    expect(at('2026-01-01T12:00+05:30').shots[0].createdAt).toBe(Date.UTC(2026, 0, 1, 6, 30));
+    expect(at('2099-01-01').rejected[0].reason).toMatch(/future/);
+  });
+  it('stretches an existing session to cover shots added to it', () => {
+    const later = Date.UTC(2026, 0, 5, 21);
+    const p = planImport(`${HEAD}\n"${session.name.replaceAll('"', '""')}",${new Date(later).toISOString()},7i,150,3,yd,ok,measured,`, {}, { clubs: [club], sessions: [session], shots: [] }, ids());
+    expect(p.sessions).toHaveLength(0);
+    expect(p.extended).toEqual([{ ...session, endedAt: later }]);
+    expect(p.shots[0].sessionId).toBe('s1');
+  });
   it('puts a missing shot back into its existing session', () => {
     const p = plan(csv, { clubs: [club], sessions: [session], shots: shots.slice(1) });
     expect(p.shots).toHaveLength(1);

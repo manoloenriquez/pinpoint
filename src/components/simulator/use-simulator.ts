@@ -93,7 +93,7 @@ export function useSimulator(dragging: boolean): Simulator | null {
 export interface StrategyState {
   /** Order: conservative, balanced, aggressive, then the golfer's own risk setting. */
   result: OptimizeResult | null;
-  /** The plan has changed since `result` was computed. */
+  /** The aim, club or risk has changed since `result` was computed. Nothing in it may be applied until it catches up. */
   stale: boolean;
 }
 
@@ -109,7 +109,7 @@ export function useStrategy(s: Simulator | null, dragging: boolean): StrategySta
   const theta = s?.theta;
   const clubId = s?.club?.id;
   const key = useMemo(() => ({ hole, start, theta, clubId, pool, model, risk, seed }), [hole, start, theta, clubId, pool, model, risk, seed]);
-  const [done, setDone] = useState<{ key: object; result: OptimizeResult } | null>(null);
+  const [done, setDone] = useState<{ key: typeof key; result: OptimizeResult } | null>(null);
 
   useEffect(() => {
     if (dragging || !key.hole || !key.start || key.theta === undefined || !key.clubId) return;
@@ -132,5 +132,7 @@ export function useStrategy(s: Simulator | null, dragging: boolean): StrategySta
     };
   }, [dragging, key]);
 
-  return { result: done?.result ?? null, stale: done?.key !== key };
+  // A different hole, ball position, set of shots or model makes the old answer meaningless, not just out of date.
+  const same = done !== null && done.key.hole === hole && done.key.start === start && done.key.pool === pool && done.key.model === model && done.key.seed === seed;
+  return { result: same ? done.result : null, stale: done?.key !== key };
 }

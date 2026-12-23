@@ -54,7 +54,7 @@ export function BagView() {
     setAdding(true);
     try {
       const now = Date.now();
-      await useApp.getState().importBatch({ clubs: STARTER_BAG.map((c, order) => ({ ...c, id: newId(), order, createdAt: now })), sessions: [], shots: [] });
+      await useApp.getState().importBatch((stored) => ({ clubs: STARTER_BAG.map((c, i) => ({ ...c, id: newId(), order: stored.clubs.length + i, createdAt: now })), sessions: [], shots: [] }));
       toast('Standard set added');
     } catch {
       // The store has already reported it.

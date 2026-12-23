@@ -1,18 +1,22 @@
 // Offline support. Pages: network first, then the stored copy. Hashed build files: stored copy first.
 const PREFIX = 'pinpoint-';
 
-async function precache() {
+const READY = '/__complete'; // Written last, so a cache without it was interrupted and is not trusted.
+
+async function build() {
   const res = await fetch('/precache-manifest.json', { cache: 'no-store' });
   const { version, files } = await res.json();
   const name = PREFIX + version;
-  if (await caches.has(name)) return name;
-  const staging = await caches.open(name + '-partial');
-  await staging.addAll(files); // all or nothing
+  if ((await caches.has(name)) && (await (await caches.open(name)).match(READY))) return name;
+  await caches.delete(name);
   const cache = await caches.open(name);
-  for (const req of await staging.keys()) await cache.put(req, await staging.match(req));
-  await caches.delete(name + '-partial');
+  await cache.addAll(files);
+  await cache.put(READY, new Response('ok'));
   return name;
 }
+// One at a time: two overlapping runs could clear each other's half-filled cache.
+let running = null;
+const precache = () => (running ??= build().finally(() => (running = null)));
 
 self.addEventListener('install', (e) => {
   e.waitUntil(precache().then(() => self.skipWaiting()));

@@ -210,6 +210,8 @@ describe('validation', () => {
     expect(fields({ ...h, flag: { x: 100, y: 0 } })).toEqual(['flag']);
     expect(fields({ ...h, green: { ...h.green, points: h.green.points.slice(0, 2) } })).toEqual(['green']);
     expect(fields({ ...h, distance: 49 })).toEqual(['distance']);
+    // A fence around the tee alone would make every ball on the green out of bounds.
+    expect(fields({ ...h, boundary: { id: 'b', smooth: false, points: [{ x: -30, y: -30 }, { x: 30, y: -30 }, { x: 30, y: 60 }, { x: -30, y: 60 }] } })).toEqual(['flag']);
     expect(fields({ ...h, distance: 701 })).toEqual(['distance']);
     expect(fields({ ...h, distance: NaN })).toEqual(['distance']);
     expect(fields({ ...h, boundary: null, tee: { x: 500, y: 0 } })).toEqual([]);

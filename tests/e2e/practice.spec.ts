@@ -111,3 +111,24 @@ test('exported shots import back unchanged, and bad rows are reported', async ({
   await expect.poll(async () => (await readTable<Shot>(page, 'shots')).length).toBe(before.length + 2);
   expect((await readTable<Club>(page, 'clubs')).map((c) => c.name)).toContain('Mystery Stick');
 });
+
+test('changing units in another tab does not change a shot being edited', async ({ page, context }) => {
+  await loadSample(page, '/history');
+  const before = await readTable<Shot>(page, 'shots');
+  if (await page.getByRole('button', { name: /^Pre-round/ }).isVisible()) await page.getByRole('button', { name: /^Pre-round/ }).click();
+  await page.getByRole('button', { name: /^Edit shot/ }).first().click();
+  const editor = page.getByRole('dialog');
+  await expect(editor.getByLabel('Carry (yd)')).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto('/settings');
+  await choose(other, 'Meters');
+  await other.waitForTimeout(300);
+
+  await editor.getByLabel('Notes').fill('Only the note changed');
+  await editor.getByRole('button', { name: 'Save shot' }).click();
+  await expect(editor).toBeHidden();
+  const after = await readTable<Shot>(page, 'shots');
+  const edited = after.find((s) => s.notes === 'Only the note changed')!;
+  expect(edited).toEqual({ ...before.find((s) => s.id === edited.id)!, notes: 'Only the note changed' });
+});

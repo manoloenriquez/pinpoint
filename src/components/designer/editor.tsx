@@ -25,6 +25,8 @@ export interface EditSession {
   history: History<Hole>;
   /** The hole as last written to storage; null before the first save. */
   saved: Hole | null;
+  /** A shape being drawn, not yet finished. */
+  draft?: { tool: Tool; points: Point[] };
 }
 
 /** Unsaved work survives the browser's back button: the designer picks it up again on return. */
@@ -61,9 +63,9 @@ export function Editor({ initial, onClose, onDuplicate }: { initial: EditSession
   const [history, setHistory] = useState(initial.history);
   const [saved, setSaved] = useState(initial.saved);
   const [preview, setPreview] = useState<Hole | null>(null);
-  const [tool, setTool] = useState<Tool>('select');
+  const [tool, setTool] = useState<Tool>(initial.draft?.tool ?? 'select');
   const [picked, setSel] = useState<Selection | null>(null);
-  const [draft, setDraft] = useState<Point[]>([]);
+  const [draft, setDraft] = useState<Point[]>(initial.draft?.points ?? []);
   const [cursor, setCursor] = useState<Point | null>(null);
   const [smooth, setSmooth] = useState(true);
   const [treeKind, setTreeKind] = useState<TreeKind>('broadleaf');
@@ -83,13 +85,14 @@ export function Editor({ initial, onClose, onDuplicate }: { initial: EditSession
   const readOnly = present.isSample;
   const sel = picked && selectionExists(hole, picked) ? picked : null;
   const dirty = useMemo(() => !readOnly && (!saved || !sameContent(present, saved)), [present, saved, readOnly]);
+  const unsaved = dirty || draft.length > 0;
   const issues = useMemo(() => validateHole(present), [present]);
   const warnings = useMemo(() => shapeWarnings(present), [present]);
   const playable = !dirty && !!saved;
 
   useEffect(() => {
-    stash = dirty ? { history, saved } : null;
-  }, [dirty, history, saved]);
+    stash = unsaved ? { history, saved, draft: draft.length ? { tool, points: draft } : undefined } : null;
+  }, [unsaved, history, saved, draft, tool]);
 
   const commit = useCallback((h: Hole, key?: string) => setHistory((s) => pushHistory(s, h, key ?? null)), []);
   const finishGesture = useCallback(() => setHistory(endGesture), []);
@@ -261,10 +264,10 @@ export function Editor({ initial, onClose, onDuplicate }: { initial: EditSession
     if (href) router.push(href);
     else onClose();
   };
-  const back = () => (dirty ? setLeaving({ href: null }) : leave(null));
+  const back = () => (unsaved ? setLeaving({ href: null }) : leave(null));
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!unsaved) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     // Section links navigate inside the app, where beforeunload never fires. Next's Link respects preventDefault.
     const click = (e: MouseEvent) => {
@@ -281,7 +284,7 @@ export function Editor({ initial, onClose, onDuplicate }: { initial: EditSession
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('click', click, true);
     };
-  }, [dirty]);
+  }, [unsaved]);
 
   const onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement;
@@ -362,7 +365,7 @@ export function Editor({ initial, onClose, onDuplicate }: { initial: EditSession
   const toolOptions = !readOnly && (isDrawTool(tool) || tool === 'tree');
 
   return (
-    <div className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-[30rem] w-full flex-col lg:h-dvh lg:flex-row">
+    <div className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] min-h-[30rem] sideways:min-h-0 w-full flex-col lg:h-dvh lg:flex-row">
       <h1 className="sr-only">Hole Designer: {present.name || 'Unnamed hole'}</h1>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-15 shrink-0 items-center gap-1 bg-paper px-2 shadow-lift lg:gap-2 lg:px-3">

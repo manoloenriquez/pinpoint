@@ -50,14 +50,18 @@ function ImportBody({ onDone }: { onDone: () => void }) {
 
   const run = () => {
     if (!file) return;
-    // Planned again against current data, so a change in another tab cannot create duplicates.
-    const p = analyse(file.text, options);
+    let added = 0;
     setBusy(true);
     useApp
       .getState()
-      .importBatch({ clubs: p.clubs, sessions: p.sessions, shots: p.shots })
+      .importBatch((stored) => {
+        // Planned again against what is stored right now, so importing the same file in two tabs adds it once.
+        const p = planImport(file.text, options, stored, newId);
+        added = p.shots.length;
+        return p;
+      })
       .then(() => {
-        toast(`Imported ${count(p.shots.length, 'shot')}`);
+        toast(added ? `Imported ${count(added, 'shot')}` : 'Every shot in that file is already in your log.');
         onDone();
       })
       .catch(() => setBusy(false));
