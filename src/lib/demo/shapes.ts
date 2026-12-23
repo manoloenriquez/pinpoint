@@ -44,11 +44,11 @@ export function ribbon(line: [number, number, number, number?][]): Polygon {
 }
 
 /**
- * Scatters trees over the hole (and a margin past the boundary), keeping playing surfaces and the tee clear.
+ * Scatters trees over the property, keeping playing surfaces and the tee clear.
  * `density` is a 0–1 acceptance probability by position.
  */
 export function plantTrees(hole: Omit<Hole, 'trees'>, seed: number, opt: { spacing?: number; density: (p: Point) => number; conifers?: number; margin?: number }): Tree[] {
-  const { spacing = 9, density, conifers = 0.35, margin = 80 } = opt;
+  const { spacing = 9, density, conifers = 0.35, margin = 0 } = opt;
   const rng = createRng(seed);
   const keepOut = [hole.green, ...hole.fairways, ...hole.bunkers, ...hole.water].map(shapeOutline);
   const all = [hole.boundary, ...hole.fairways, hole.green].flatMap((s) => (s ? s.points : []));
@@ -60,9 +60,9 @@ export function plantTrees(hole: Omit<Hole, 'trees'>, seed: number, opt: { spaci
       const p = { x: x + (rng() - 0.5) * spacing * 1.1, y: y + (rng() - 0.5) * spacing * 1.1 };
       const size = 3 + rng() * 3.4;
       const kindRoll = rng();
-      // Beyond the property line the woods simply close in.
-      const outside = property !== null && !pointInPolygon(p.x, p.y, property);
-      if (rng() > (outside ? 0.62 : density(p))) continue;
+      // The renderer paints the woods beyond the property line.
+      if (property !== null && !pointInPolygon(p.x, p.y, property)) continue;
+      if (rng() > density(p)) continue;
       if (distance(p, hole.tee) < 16) continue;
       const clear = keepOut.every((o) => {
         if (o.islands.some((i) => pointInPolygon(p.x, p.y, i))) return false;

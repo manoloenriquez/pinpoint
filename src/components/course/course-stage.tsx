@@ -34,6 +34,8 @@ interface Props {
   ref?: Ref<StageHandle>;
   /** Area covered by floating panels, kept clear when fitting. */
   insets?: Insets;
+  /** What a fit shows. Defaults to the whole hole. */
+  frame?: Bounds;
   /** Changing this re-fits the view (use the hole id). */
   fitKey: string;
   markers?: boolean;
@@ -50,15 +52,15 @@ interface Props {
 const clampScale = (s: number) => Math.min(SCALE_LIMITS.max, Math.max(SCALE_LIMITS.min, s));
 
 /** Course canvas with pan (drag), zoom (wheel, pinch, handle) and tap. Overlays render above it in the same coordinates. */
-export function CourseStage({ hole, ref, insets = NO_INSETS, fitKey, markers, trees, onTap, children, className, label }: Props) {
+export function CourseStage({ hole, ref, insets = NO_INSETS, frame, fitKey, markers, trees, onTap, children, className, label }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View | null>(null);
   const live = useRef<View | null>(null);
   const anim = useRef(0);
-  const latest = useRef({ hole, insets });
+  const latest = useRef({ hole, insets, frame });
   useLayoutEffect(() => {
-    latest.current = { hole, insets };
+    latest.current = { hole, insets, frame };
   });
 
   const apply = useCallback((v: View) => {
@@ -67,7 +69,7 @@ export function CourseStage({ hole, ref, insets = NO_INSETS, fitKey, markers, tr
   }, []);
   const target = useCallback((b?: Bounds) => {
     const r = box.current!.getBoundingClientRect();
-    return fitView(b ?? holeBounds(latest.current.hole), r.width, r.height, latest.current.insets);
+    return fitView(b ?? latest.current.frame ?? holeBounds(latest.current.hole), r.width, r.height, latest.current.insets);
   }, []);
 
   const fit = useCallback((b?: Bounds) => {

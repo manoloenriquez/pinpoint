@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <a href="#main" className="fixed top-2 left-2 z-[60] -translate-y-20 rounded-lg bg-paper px-4 py-2 shadow-float focus:translate-y-0">Skip to content</a>
+      <a href="#main" className="fixed top-2 left-2 z-[60] -translate-y-20 rounded-lg bg-paper px-4 py-2 focus:translate-y-0 focus:shadow-float">Skip to content</a>
       <div className="lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col bg-forest-900 text-paper lg:flex">
           <Link href="/" className="flex items-center gap-2.5 px-5 pt-7 pb-8">

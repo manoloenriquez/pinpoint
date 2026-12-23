@@ -1,6 +1,6 @@
-import { boundsOf, centroid, distance, shapeOutline, type Bounds } from '@/lib/geometry';
+import { boundsOf, centroid, distance, shapeOutline, signedArea, type Bounds } from '@/lib/geometry';
 import { createRng } from '@/lib/rng';
-import type { CourseShape, Hole, Point, Polygon } from '@/lib/types';
+import type { CourseShape, Hole, Point, Polygon, Tree } from '@/lib/types';
 import { sprites } from './sprites';
 import { terrainFor, type Terrain } from './terrain';
 import { toScreen, type View } from './view';
@@ -11,6 +11,8 @@ interface Art {
   terrain: Terrain;
   boundary: Path2D | null;
   stakes: Point[];
+  /** Decorative trees that soften the edge of the woods outside the property line. */
+  edge: Tree[];
   fairways: Path2D[];
   water: { path: Path2D; islands: Path2D[]; ripples: Path2D }[];
   bunkers: { path: Path2D; box: Bounds; tilt: number }[];
@@ -61,6 +63,19 @@ function ripples(box: Bounds, seed: number): Path2D {
   return p;
 }
 
+/** One tree every few yards, standing just outside the outline so it never covers a stake. */
+function edgeTrees(outline: Polygon, seed: number): Tree[] {
+  const rng = createRng(seed ^ 0x5eed);
+  const pts = alongOutline(outline, 6.5);
+  return pts.map((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    const len = distance(p, q) || 1;
+    const r = 3.6 + rng() * 2.6;
+    const d = r + 1.6 + rng() * 5;
+    return { id: `e${i}`, x: p.x + ((q.y - p.y) / len) * d, y: p.y - ((q.x - p.x) / len) * d, r, kind: rng() < 0.42 ? 'conifer' : 'broadleaf' };
+  });
+}
+
 const artCache = new WeakMap<Hole, Art>();
 function artFor(h: Hole): Art {
   const hit = artCache.get(h);
@@ -76,11 +91,14 @@ function artFor(h: Hole): Art {
     ? centroid([...first.points].sort((a, c) => distance(h.tee, a) - distance(h.tee, c)).slice(0, 4))
     : h.flag;
   const boundary = h.boundary ? shapeOutline(h.boundary).outer : null;
+  // Wind counter-clockwise, so the outward normal is on the right of travel.
+  const ccw = boundary && signedArea(boundary) < 0 ? [...boundary].reverse() : boundary;
   const art: Art = {
     bounds,
     terrain: terrainFor(h.terrainSeed, bounds),
     boundary: boundary && boundary.length >= 3 ? trace(new Path2D(), boundary) : null,
     stakes: boundary && boundary.length >= 3 ? alongOutline(boundary, 21) : [],
+    edge: ccw && ccw.length >= 3 ? edgeTrees(ccw, h.terrainSeed) : [],
     fairways: h.fairways.map(shapePath),
     water: h.water.filter((w) => w.points.length >= 3).map((w, i) => ({
       path: shapePath(w),
@@ -149,8 +167,7 @@ export function renderCourse(ctx: CanvasRenderingContext2D, hole: Hole, view: Vi
   world();
 
   // Ground beyond the property
-  fillVisible('#1d3b2a');
-  if (full) fillVisible(tile(sp.grass, 46));
+  fillVisible(art.boundary ? tile(sp.woods, 150) : '#1d3b2a');
 
   // Rough
   const ground = () => {
@@ -184,9 +201,9 @@ export function renderCourse(ctx: CanvasRenderingContext2D, hole: Hole, view: Vi
     ctx.restore();
   }
 
-  // Relief over all grass
+  // Relief over the ground
   const t = art.terrain;
-  ctx.save();
+  ground();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(t.shade, t.bounds.minX, t.bounds.minY, t.bounds.maxX - t.bounds.minX, t.bounds.maxY - t.bounds.minY);
@@ -364,7 +381,7 @@ export function renderCourse(ctx: CanvasRenderingContext2D, hole: Hole, view: Vi
 
   if (trees) {
     const pad = 10;
-    const inView = hole.trees.filter((q) => q.x > visible.minX - pad && q.x < visible.maxX + pad && q.y > visible.minY - pad && q.y < visible.maxY + pad);
+    const inView = [...art.edge, ...hole.trees].filter((q) => q.x > visible.minX - pad && q.x < visible.maxX + pad && q.y > visible.minY - pad && q.y < visible.maxY + pad);
     for (const q of inView) {
       const s = q.r * (q.kind === 'conifer' ? 1.3 : 1.24);
       ctx.drawImage(sp.shadow, q.x + q.r * 0.52 - s, q.y - q.r * 0.6 - s, s * 2, s * 2);

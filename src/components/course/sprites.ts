@@ -7,6 +7,8 @@ export interface Sprites {
   broadleaf: HTMLCanvasElement[];
   conifer: HTMLCanvasElement[];
   shadow: HTMLCanvasElement;
+  /** Seamless canopy seen from above, for everything past the property line. */
+  woods: HTMLCanvasElement;
 }
 
 const canvas = (size: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -131,13 +133,43 @@ function shadow(): HTMLCanvasElement {
   return c;
 }
 
+function woods(leafy: HTMLCanvasElement[], needled: HTMLCanvasElement[], shade: HTMLCanvasElement): HTMLCanvasElement {
+  const S = 1024;
+  const [c, g] = canvas(S);
+  g.fillStyle = '#10291c';
+  g.fillRect(0, 0, S, S);
+  const rng = createRng(91);
+  const cell = 50;
+  const n = Math.floor(S / cell);
+  const trees = Array.from({ length: n * n }, (_, i) => ({
+    x: ((i % n) + 0.5 + (rng() - 0.5) * 0.95) * (S / n),
+    y: (Math.floor(i / n) + 0.5 + (rng() - 0.5) * 0.95) * (S / n),
+    r: 25 + rng() * 17,
+    img: rng() < 0.42 ? needled[Math.floor(rng() * needled.length)] : leafy[Math.floor(rng() * leafy.length)],
+  }));
+  // Every tree is also drawn across the seams, so the tile repeats without a grid.
+  const each = (f: (x: number, y: number, t: (typeof trees)[number]) => void) => {
+    for (const t of trees)
+      for (const ox of [-S, 0, S])
+        for (const oy of [-S, 0, S]) {
+          const x = t.x + ox;
+          const y = t.y + oy;
+          if (x > -80 && x < S + 80 && y > -80 && y < S + 80) f(x, y, t);
+        }
+  };
+  each((x, y, t) => g.drawImage(shade, x + t.r * 0.35 - t.r * 1.2, y + t.r * 0.4 - t.r * 1.2, t.r * 2.4, t.r * 2.4));
+  each((x, y, t) => g.drawImage(t.img, x - t.r, y - t.r, t.r * 2, t.r * 2));
+  // Set the woods back so the hole itself carries the light.
+  g.fillStyle = 'rgba(12,36,25,.42)';
+  g.fillRect(0, 0, S, S);
+  return c;
+}
+
 let cached: Sprites | null = null;
 export function sprites(): Sprites {
-  return (cached ??= {
-    grass: grass(),
-    sand: sand(),
-    broadleaf: [11, 12, 13, 14, 15, 16].map(broadleaf),
-    conifer: [21, 22, 23, 24].map(conifer),
-    shadow: shadow(),
-  });
+  if (cached) return cached;
+  const leafy = [11, 12, 13, 14, 15, 16].map(broadleaf);
+  const needled = [21, 22, 23, 24].map(conifer);
+  const shade = shadow();
+  return (cached = { grass: grass(), sand: sand(), broadleaf: leafy, conifer: needled, shadow: shade, woods: woods(leafy, needled, shade) });
 }
