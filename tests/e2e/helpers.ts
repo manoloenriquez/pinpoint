@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 /** Every test fails on an uncaught error or a console error. */
 export const test = base.extend<{ quiet: void }>({
@@ -62,3 +62,10 @@ export const readTable = <T>(page: Page, table: string): Promise<T[]> =>
       }),
     table,
   ) as Promise<T[]>;
+
+/** Segmented controls hide the radio itself; people press its label, so tests do too. */
+export async function choose(page: Page | Locator, name: string | RegExp) {
+  const radio = page.getByRole('radio', { name, exact: true });
+  await radio.locator('xpath=ancestor::label[1]').click();
+  await expect(radio).toBeChecked();
+}

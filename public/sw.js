@@ -35,7 +35,14 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/_next/static/')) {
-    e.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit || fetch(request)));
+    e.respondWith(
+      caches.match(request, { ignoreSearch: true }).then((hit) => {
+        if (!hit) return fetch(request);
+        // A worker script reads its start-up parameters from the #fragment of its own URL. A cached response would
+        // replace that URL with the one it was stored under; a fresh Response keeps the URL that was asked for.
+        return request.destination === 'worker' ? new Response(hit.body, { status: hit.status, headers: hit.headers }) : hit;
+      }),
+    );
     return;
   }
   if (request.mode === 'navigate') {

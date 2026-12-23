@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import type { Club, Session, Shot } from '../../src/lib/types';
-import { createProfile, expect, loadSample, readTable, test } from './helpers';
+import { choose, createProfile, expect, loadSample, readTable, test } from './helpers';
 
 test('create a profile, add a club, log shots, review, and find it all after a reload', async ({ page }) => {
   await createProfile(page, { starter: false });
 
   await page.goto('/bag');
-  await page.getByRole('button', { name: 'Add club' }).first().click();
+  await page.getByRole('button', { name: 'Add one club' }).click();
   const form = page.getByRole('dialog');
   await form.getByLabel('Club name').fill('Chipper');
   await form.getByLabel('Short name').fill('CH');
@@ -16,13 +16,13 @@ test('create a profile, add a club, log shots, review, and find it all after a r
 
   await page.goto('/practice');
   await page.getByLabel('Session name').fill('Evening range');
-  await page.getByRole('radio', { name: 'Launch monitor' }).click();
+  await choose(page, 'Launch monitor');
   await page.getByRole('button', { name: 'Start session' }).click();
 
-  await page.getByRole('radio', { name: 'Numbers' }).click();
+  await choose(page, 'Numbers');
   const log = async (carry: string, side: 'Left' | 'Straight' | 'Right', off?: string) => {
     await page.getByLabel('Carry (yd)').fill(carry);
-    await page.getByRole('radio', { name: side, exact: true }).click();
+    await choose(page, side);
     if (off) await page.getByLabel('Distance offline (yd)').fill(off);
     await page.getByRole('button', { name: 'Log shot' }).click();
   };
@@ -102,6 +102,10 @@ test('exported shots import back unchanged, and bad rows are reported', async ({
     name: 'shots.csv', mimeType: 'text/csv',
     buffer: Buffer.from('date,club,carry,lateral\n2026-06-01,Driver,245,12\n2026-06-01,Driver,banana,3\n2026-06-01,Mystery Stick,140,-6\n'),
   });
+  // The file does not say, so the import asks instead of guessing.
+  await expect(page.getByRole('region', { name: 'Import preview' })).toBeHidden();
+  await choose(page, 'Yards');
+  await choose(page, 'Measured');
   await expect(page.getByRole('region', { name: 'Import preview' })).toContainText(/carry/i);
   await page.getByRole('button', { name: 'Import 2 shots' }).click();
   await expect.poll(async () => (await readTable<Shot>(page, 'shots')).length).toBe(before.length + 2);

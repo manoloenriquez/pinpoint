@@ -1,5 +1,5 @@
 import type { Shot } from '../../src/lib/types';
-import { createProfile, expect, loadSample, readTable, settled, test } from './helpers';
+import { choose, createProfile, expect, loadSample, readTable, settled, test } from './helpers';
 
 const ROUTES = ['/', '/bag', '/practice', '/dispersion', '/simulator', '/designer', '/history', '/settings'];
 
@@ -34,7 +34,7 @@ test('dispersion compares clubs, adjusts coverage and hides outliers without del
   await expect(page.getByTestId('coverage')).not.toHaveText('80%');
 
   await page.getByRole('switch', { name: /Leave out outliers/ }).click();
-  await page.getByRole('radio', { name: 'Measured' }).click();
+  await choose(page, 'Measured');
   await expect(page.locator('main')).not.toContainText(/NaN|undefined/);
   await page.getByText('Show the shots as a table').click();
   await expect(page.getByRole('table').first()).toBeVisible();
@@ -49,7 +49,7 @@ test('dispersion compares clubs, adjusts coverage and hides outliers without del
 test('settings switch units everywhere and sample data can be reset', async ({ page }) => {
   await loadSample(page, '/settings');
   const count = (await readTable<Shot>(page, 'shots')).length;
-  await page.getByRole('radio', { name: 'Meters' }).click();
+  await choose(page, 'Meters');
   await page.waitForTimeout(300);
   await page.goto('/simulator?hole=demo-long-acre');
   await settled(page);

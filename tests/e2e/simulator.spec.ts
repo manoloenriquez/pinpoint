@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, loadSample, settled, test, total } from './helpers';
+import { choose, expect, loadSample, settled, test, total } from './helpers';
 
 const dragBy = async (page: Page, name: 'aim' | 'ball', dx: number, dy = 0) => {
   const el = name === 'aim' ? page.getByRole('slider', { name: 'Aim' }) : page.getByRole('button', { name: /^Ball position/ });
@@ -12,7 +12,7 @@ const dragBy = async (page: Page, name: 'aim' | 'ball', dx: number, dy = 0) => {
   await page.mouse.move(x + dx, y + dy, { steps: 6 });
   await page.mouse.up();
 };
-const tab = (page: Page, name: string) => page.getByRole('radio', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first().click();
+const tab = (page: Page, name: string) => choose(page, name);
 const num = async (page: Page, id: string) => parseFloat((await page.getByTestId(id).innerText()).replace(/[^\d.]/g, ''));
 
 test('dragging the aim changes the odds, never the carry', async ({ page }) => {
@@ -22,7 +22,7 @@ test('dragging the aim changes the odds, never the carry', async ({ page }) => {
   expect(total(before)).toBeCloseTo(1, 9);
 
   // Towards the lake, and nearer to the ball: only the direction may matter.
-  await dragBy(page, 'aim', 45, 60);
+  await dragBy(page, 'aim', page.viewportSize()!.width < 500 ? 16 : 45, 60);
   const right = await settled(page);
   expect(total(right)).toBeCloseTo(1, 9);
   expect(right.water).toBeGreaterThan(before.water + 0.15);
@@ -58,7 +58,7 @@ test('club, start position and simulation size all take effect', async ({ page }
   await settled(page);
   const driver = await num(page, 'mean-carry');
   const left = await num(page, 'mean-remaining');
-  await page.getByRole('radio', { name: '7 Iron' }).or(page.getByRole('button', { name: '7 Iron' })).first().click();
+  await page.getByRole('button', { name: '7 Iron' }).click();
   await settled(page);
   expect(await num(page, 'mean-carry')).toBeLessThan(driver - 60);
 
@@ -67,7 +67,7 @@ test('club, start position and simulation size all take effect', async ({ page }
   expect(await num(page, 'mean-remaining')).toBeLessThan(left + 60);
   await expect(page.getByRole('button', { name: /tee/i }).first()).toBeVisible();
 
-  await page.getByRole('radio', { name: '50,000' }).click();
+  await choose(page, '50,000');
   await settled(page);
   await expect(page.getByTestId('sim-count')).toContainText('50,000');
 });
@@ -109,7 +109,7 @@ test('a club with too few shots gets no numbers', async ({ page }) => {
   await form.getByRole('button', { name: 'Add club' }).click();
   await expect(form).toBeHidden();
   await page.goto('/simulator');
-  await page.getByRole('radio', { name: 'New Toy' }).or(page.getByRole('button', { name: 'New Toy' })).first().click();
+  await page.getByRole('button', { name: 'New Toy' }).click();
   await expect(page.getByTestId('headline-prob')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /log|practice/i }).first()).toBeVisible();
 });
